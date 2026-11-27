@@ -1,12 +1,13 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Archive, Pencil, SlidersHorizontal, Plus } from "lucide-react";
+import { Archive, Pencil, SlidersHorizontal, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   adjustBalance,
   createAccount,
+  deleteAccount,
   setAccountArchived,
   setAccountInBudget,
   updateAccount,
@@ -14,6 +15,7 @@ import {
 import { ACCOUNT_ICONS, ACCOUNT_TYPE_LABELS, PALETTE } from "@/lib/domain/defaults";
 import { todayIso } from "@/lib/domain/dates";
 import { adjustmentCents } from "@/lib/domain/entries";
+import { matchesAccountName } from "@/lib/domain/accounts";
 import { centsToInput, formatCents, parseAmountToCents, sanitizeAmountInput } from "@/lib/domain/money";
 import type { Account, AccountType } from "@/lib/domain/types";
 import { IconBadge } from "@/components/ui/icons";
@@ -251,6 +253,72 @@ export function AdjustBalanceButton({ account, balanceCents }: { account: Accoun
               Une ligne « Régularisation » de <strong>{formatCents(diff, "always")}</strong> sera créée.
             </Banner>
           )}
+          <FieldError>{error}</FieldError>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/** Suppression définitive d'un compte, confirmée en tapant son nom. */
+export function DeleteAccountButton({ account, transactionCount }: { account: Account; transactionCount: number }) {
+  const [open, setOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const valid = matchesAccountName(confirmation, account.name);
+
+  function submit() {
+    if (!valid || pending) return;
+    setError(null);
+    startTransition(async () => {
+      const r = await deleteAccount(account.id, confirmation);
+      startTransition(() => {
+        // en cas de succès, l'action redirige vers la liste des comptes
+        if (r && !r.ok) setError(r.error);
+      });
+    });
+  }
+
+  return (
+    <>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setConfirmation("");
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        <Trash2 size={14} /> Supprimer le compte
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Supprimer ce compte ?"
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)}>Annuler</Button>
+            <Button variant="danger" onClick={submit} loading={pending} disabled={!valid}>
+              Supprimer définitivement
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-body">
+            Le compte <strong>{account.name}</strong>, ses <strong>{transactionCount} transaction(s)</strong>, ses récurrences,
+            prévisions et objectifs seront <strong>définitivement effacés</strong>. Cette action est irréversible.
+          </p>
+          <Banner tone="info">
+            Les virements avec d’autres comptes y restent sous forme de régularisations : leurs soldes ne changent pas.
+          </Banner>
+          <div>
+            <Label htmlFor="delete-acc-confirm">
+              Pour confirmer, tape le nom du compte : <strong>{account.name}</strong>
+            </Label>
+            <Input id="delete-acc-confirm" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
+          </div>
           <FieldError>{error}</FieldError>
         </div>
       </Modal>

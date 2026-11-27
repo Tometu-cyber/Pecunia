@@ -6,3 +6,9 @@ export function shortAccountName(account: Account): string {
   if (!stripped) return account.name;
   return stripped.charAt(0).toUpperCase() + stripped.slice(1);
 }
+
+/** Confirmation de suppression : le nom tapé correspond (casse et espaces autour ignorés). */
+export function matchesAccountName(typed: string, name: string): boolean {
+  const clean = (s: string) => s.normalize("NFC").trim().toLocaleLowerCase("fr-FR");
+  return clean(typed) === clean(name);
+}

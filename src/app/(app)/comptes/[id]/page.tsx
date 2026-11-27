@@ -11,7 +11,7 @@ import { balanceSeriesFromCurrent, groupByDay, signedTotal, summarize } from "@/
 import { shortAccountName } from "@/lib/domain/accounts";
 import { BalanceArea } from "@/components/charts/charts";
 import { Card, Chip, EmptyState, PageHeader, cardLinkClass } from "@/components/ui/primitives";
-import { AccountSettings, AdjustBalanceButton } from "@/components/accounts/account-dialogs";
+import { AccountSettings, AdjustBalanceButton, DeleteAccountButton } from "@/components/accounts/account-dialogs";
 import { GoalCard } from "@/components/accounts/goals-section";
 import { AccountTransactions } from "./account-transactions";
 
@@ -105,11 +105,10 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
             .map((g) => (
               <GoalCard key={g.id} status={goalStatus(g, balance, recurrences, todayIso())} />
             ))}
-          {!account.archivedAt && (
-            <Card>
-              <AccountSettings account={account} balanceCents={balance} />
-            </Card>
-          )}
+          <Card className="flex flex-col gap-3">
+            {!account.archivedAt && <AccountSettings account={account} balanceCents={balance} />}
+            <DeleteAccountButton account={account} transactionCount={balances.get(id)?.count ?? 0} />
+          </Card>
         </div>
       </div>
 

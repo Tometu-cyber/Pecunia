@@ -9,6 +9,7 @@ import { categorySpentCents, crossedThreshold, effectiveBudgetCents } from "@/li
 import { isValidIsoDate, monthKeyOf, monthPeriod } from "@/lib/domain/dates";
 import { parseAmountToCents, formatCents } from "@/lib/domain/money";
 import { defaultInBudget } from "@/lib/domain/defaults";
+import { matchesAccountName } from "@/lib/domain/accounts";
 import type { Transaction } from "@/lib/domain/types";
 import { getAccounts, getBalances, getBudgets, getCategories, getProfile, getSession, getTransactions } from "./queries";
 import { transactionToRow } from "./mappers";
@@ -254,6 +255,34 @@ export async function setAccountArchived(id: string, archived: boolean): Promise
   if (error) return fail(GENERIC_ERROR);
   refresh();
   return ok(undefined);
+}
+
+/**
+ * Efface définitivement un compte, ses transactions, récurrences, prévisions et objectifs
+ * (fonction SQL delete_bank_account). Confirmation : le nom du compte.
+ */
+export async function deleteAccount(id: string, confirmation: string): Promise<ActionResult> {
+  if (!uuid.safeParse(id).success) return fail(GENERIC_ERROR);
+  const accounts = await getAccounts();
+  const account = accounts.find((a) => a.id === id);
+  if (!account) return fail("Compte introuvable.");
+  if (!matchesAccountName(confirmation, account.name)) return fail("La confirmation ne correspond pas.");
+  if (!account.archivedAt && accounts.filter((a) => !a.archivedAt).length <= 1) {
+    return fail("Il faut garder au moins un compte actif.");
+  }
+
+  const { supabase } = await getSession();
+  const { error } = await supabase.rpc("delete_bank_account", { p_account_id: id });
+  if (error) {
+    return fail(
+      error.code === "PGRST202"
+        ? "La suppression n'est pas encore activée : exécute la migration « delete_bank_account » dans Supabase."
+        : "Suppression impossible, réessaie dans un instant.",
+    );
+  }
+  refresh();
+  // la page du compte n'existe plus : redirection dans la même réponse
+  redirect("/comptes");
 }
 
 /** Crée une ligne « Régularisation » pour aligner le solde sur le relevé bancaire. */

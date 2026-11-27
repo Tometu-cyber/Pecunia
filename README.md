@@ -26,7 +26,7 @@ npm run dev                  # http://localhost:3000
 ### Mise en place de Supabase
 
 1. Créer un projet sur [supabase.com](https://supabase.com), région UE.
-2. **SQL Editor** : exécuter, dans l'ordre, chaque fichier de `supabase/migrations/` (`20260928000000_init.sql`, puis `20260930000000_delete_account.sql`, puis `20261001000000_forecast_decisions.sql`, puis `20261002000000_forecast_transfers.sql`). Coller **tout** le fichier, sans rien sélectionner (sinon seule la sélection est exécutée), puis « Run ». Le script peut être relancé sans risque. Autre option, avec la CLI : `supabase link` puis `supabase db push`.
+2. **SQL Editor** : exécuter, dans l'ordre, chaque fichier de `supabase/migrations/` (`20260928000000_init.sql`, puis `20260930000000_delete_account.sql`, puis `20261001000000_forecast_decisions.sql`, puis `20261002000000_forecast_transfers.sql`, puis `20261112000000_theme_default_dark.sql`, puis `20261127000000_delete_bank_account.sql`). Coller **tout** le fichier, sans rien sélectionner (sinon seule la sélection est exécutée), puis « Run ». Le script peut être relancé sans risque. Autre option, avec la CLI : `supabase link` puis `supabase db push`.
 3. **Authentication → URL Configuration** :
    - Site URL : `http://localhost:3000` (puis l'URL de production) ;
    - Redirect URLs : `http://localhost:3000/auth/callback` (et l'équivalent en production).
@@ -76,7 +76,7 @@ src/proxy.ts             Rafraîchissement de session et redirection vers /login
 ### MVP (v1) - livré
 
 - [x] Authentification : email + mot de passe, lien magique, mot de passe oublié / réinitialisation, messages neutres
-- [x] Comptes : création, liste, soldes, sparklines, détail, ajustement de solde (régularisation), « dans le budget », modification, archivage / restauration
+- [x] Comptes : création, liste, soldes, sparklines, détail, ajustement de solde (régularisation), « dans le budget », modification, archivage / restauration, suppression définitive
 - [x] Saisie rapide : sortie / entrée / virement, mémoire des lieux, suggestions, nature intérêts / revenu, date et compte conservés, alerte de budget à 80 % / 100 %. Feuille mobile et page web
 - [x] Transactions : filtres (recherche, mois, compte, type, catégorie), regroupement par jour, modification, suppression avec confirmation
 - [x] Catégories : catégories par défaut, création, modification, ordre, archivage, comptes concernés
